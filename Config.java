@@ -105,11 +105,9 @@ public final class Config {
         s.append("# Held items get stronger: Choice Band, Leftovers etc. doubled; Quick Claw and Focus Band always activate.\n");
         s.append("doubleItemEffects=").append(doubleItemEffects).append("\n\n");
 
-        s.append("# ---------- Capture / drops / rides ----------\n");
+        s.append("# ---------- Capture / drops ----------\n");
         s.append("# Drops: every Pokemon drops its WHOLE drop table (100% chance for every item).\n");
         s.append("guaranteedPokemonDrops=").append(guaranteedPokemonDrops).append("\n");
-        s.append("# Ride stats of every Pokemon set to the maximum.\n");
-        s.append("maxRideStats=").append(maxRideStats).append("\n\n");
 
         s.append("# ---------- Farming ----------\n");
         s.append("# Crop growth speed. 1 = normal, 10 = ten times faster. Range 1-100. Works for vanilla crops and Cobblemon berries/apricorns.\n");
