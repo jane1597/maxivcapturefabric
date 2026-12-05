@@ -13,13 +13,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** Shares battle EXP with every other healthy Pokemon in the player's party. */
+/** Gives every other healthy Pokemon in the player's party a bonus share of battle EXP. */
 public final class ExpShare {
     private ExpShare() {}
 
     private static final class Gain {
         int max;
-        final Set<Object> earnedExp = new HashSet<>();
         Object owner;
         UUID ownerId;
     }
@@ -83,7 +82,6 @@ public final class ExpShare {
         gain.owner = owner;
         gain.ownerId = ownerId;
         gain.max = Math.max(gain.max, xp);
-        gain.earnedExp.add(pokemon);
     }
 
     private static void flush() {
@@ -168,12 +166,12 @@ public final class ExpShare {
 
         int attempted = 0;
         for (Object pokemon : (Iterable<?>) party) {
-            if (pokemon == null || gain.earnedExp.contains(pokemon) || isFainted(pokemon)) continue;
+            if (pokemon == null || isFainted(pokemon)) continue;
             attempted++;
             addExp(pokemon, gain.owner, source, xp);
         }
 
-        MaxIvCapture.LOGGER.info("Exp share: attempted to award {} EXP to {} other party Pokemon for {}.",
+        MaxIvCapture.LOGGER.info("Exp share: awarded/attempted {} bonus EXP for {} other healthy party Pokemon for {}.",
                 xp, attempted, gain.ownerId);
         if (attempted > 0) {
             sendMessage(gain.owner, "§aEXP Share: " + xp + " bonus EXP sent to " + attempted + " other party Pokémon.");
