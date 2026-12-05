@@ -57,7 +57,7 @@ public final class MaxivCommand {
                                             src.sendFailure(Component.literal("Unknown option. Use /maxiv status to see them."));
                                             return 0;
                                         }
-                                        src.sendSuccess(() -> Component.literal(name + " = " + v + " (battle options apply from the next battle; drops/ride stats from the next reload or restart)"), false);
+                                        src.sendSuccess(() -> Component.literal(name + " = " + v + " (battle options apply from the next battle; drop changes apply after a data-pack reload or restart)"), false);
                                         return 1;
                                     })))));
         });
