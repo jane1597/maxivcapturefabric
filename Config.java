@@ -30,7 +30,6 @@ public final class Config {
     public static volatile boolean maxMultiHit = true;
 
     public static volatile boolean alwaysHit = true;
-    public static volatile boolean maxRideStats = true;
 
     public static volatile boolean guaranteedEffects = true;
 
@@ -67,7 +66,6 @@ public final class Config {
             guaranteedEffects = Boolean.parseBoolean(p.getProperty("guaranteedEffects", "true").trim());
             doubleItemEffects = Boolean.parseBoolean(p.getProperty("doubleItemEffects", "true").trim());
             pastureDropsPerHour = Math.max(0, Math.min(3600, Integer.parseInt(p.getProperty("pastureDropsPerHour", "360").trim())));
-            maxRideStats = Boolean.parseBoolean(p.getProperty("maxRideStats", "true").trim());
         } catch (Exception e) {
             MaxIvCapture.LOGGER.warn("Bad config, using defaults: {}", e.toString());
         }
@@ -141,7 +139,6 @@ public final class Config {
             case "guaranteedEffects" -> guaranteedEffects = v;
             case "doubleItemEffects" -> doubleItemEffects = v;
             case "expShare" -> expShare = v;
-            case "maxRideStats" -> maxRideStats = v;
             case "guaranteedPokemonDrops" -> guaranteedPokemonDrops = v;
             default -> { return false; }
         }
@@ -150,7 +147,7 @@ public final class Config {
         return true;
     }
 
-    public static final String[] TOGGLES = {"luckyBattles", "alwaysCrit", "maxMultiHit", "alwaysHit", "guaranteedEffects", "doubleItemEffects", "expShare", "maxRideStats", "guaranteedPokemonDrops"};
+    public static final String[] TOGGLES = {"luckyBattles", "alwaysCrit", "maxMultiHit", "alwaysHit", "guaranteedEffects", "doubleItemEffects", "expShare", "guaranteedPokemonDrops"};
 
     public static boolean get(String name) {
         return switch (name) {
@@ -161,7 +158,6 @@ public final class Config {
             case "guaranteedEffects" -> guaranteedEffects;
             case "doubleItemEffects" -> doubleItemEffects;
             case "expShare" -> expShare;
-            case "maxRideStats" -> maxRideStats;
             case "guaranteedPokemonDrops" -> guaranteedPokemonDrops;
             default -> false;
         };
@@ -178,7 +174,6 @@ public final class Config {
     public static boolean alwaysCrit() { return alwaysCrit; }
     public static boolean maxMultiHit() { return maxMultiHit; }
     public static boolean alwaysHit() { return alwaysHit; }
-    public static boolean maxRideStats() { return maxRideStats; }
     public static boolean guaranteedEffects() { return guaranteedEffects; }
     public static boolean doubleItemEffects() { return doubleItemEffects; }
     public static int pastureDropsPerHour() { return pastureDropsPerHour; }
