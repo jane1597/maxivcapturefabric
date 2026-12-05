@@ -66,3 +66,6 @@ Config file `config/maxivcapture.properties` is now a documented file: grouped, 
 
 ## v1.1.20
 Removed the ride-stat modification feature and its config toggle. Existing `maxRideStats` entries in old config files are ignored and removed when the config is next saved.
+
+## v1.1.21
+Added detailed runtime diagnostics for EXP Share so `latest.log` identifies whether the battle EXP event fires, whether the Pokémon owner can be resolved, and whether the party lookup succeeds. Mod and JAR version bumped to 1.1.21.
