@@ -66,22 +66,27 @@ public final class ExpShare {
     }
 
     private static void recordGain(Object pokemon, int xp) throws Exception {
-        if (!Config.expShare() || xp <= 0 || SERVER == null) return;
+        if (!Config.expShare() || xp <= 0) return;
+        if (SERVER == null) {
+            MaxIvCapture.LOGGER.warn("Exp share diagnostic: received battle EXP before server reference was available.");
+            return;
+        }
 
         UUID ownerId = findOwnerId(pokemon);
         if (ownerId == null) {
-            MaxIvCapture.LOGGER.debug("Exp share: battle EXP Pokemon has no resolvable player owner.");
+            MaxIvCapture.LOGGER.warn("Exp share diagnostic: battle EXP event received ({} EXP), but Pokemon {} has no owner UUID. Source type: {}.", xp, pokemon, pokemon.getClass().getName());
             return;
         }
 
         Object playerList = invokeNoArgs(SERVER, "getPlayerList");
         Object owner = playerList.getClass().getMethod("getPlayer", UUID.class).invoke(playerList, ownerId);
-        if (owner == null) return;
+        if (owner == null) { MaxIvCapture.LOGGER.warn("Exp share diagnostic: owner {} is not online; cannot distribute {} EXP.", ownerId, xp); return; }
 
         Gain gain = GAINS.computeIfAbsent(ownerId, ignored -> new Gain());
         gain.owner = owner;
         gain.ownerId = ownerId;
         gain.max = Math.max(gain.max, xp);
+        MaxIvCapture.LOGGER.info("Exp share diagnostic: captured {} battle EXP for player {} from source {}.", xp, ownerId, "BattleExperienceSource");
     }
 
     private static void flush() {
@@ -160,6 +165,7 @@ public final class ExpShare {
         Object cobblemon = cobblemonClass.getField("INSTANCE").get(null);
         Object storage = invokeNoArgs(cobblemon, "getStorage");
         Object party = findParty(storage, gain);
+        MaxIvCapture.LOGGER.info("Exp share diagnostic: party lookup succeeded for player {} using {}.", gain.ownerId, party.getClass().getName());
 
         Class<?> sourceClass = Class.forName("com.cobblemon.mod.common.api.pokemon.experience.SidemodExperienceSource");
         Object source = sourceClass.getConstructor(String.class).newInstance("maxivcapture");
