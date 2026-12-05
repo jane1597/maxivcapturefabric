@@ -11,7 +11,7 @@ Config file `config/maxivcapture.properties`: `cropGrowthMultiplier` (1-100) and
 `alwaysCrit` and `maxMultiHit` in config/maxivcapture.properties (both true by default). Look for "Lucky battle:" in latest.log.
 
 ## v1.1.2
-`alwaysHit` (player Pokemon moves never miss) and `maxRideStats` (all ride stats 100). Both true by default. Look for "Max ride stats:" and "Lucky battle:" in latest.log.
+`alwaysHit` (player Pokemon moves never miss), true by default. Look for "Lucky battle:" in latest.log.
 
 ## v1.1.3
 `guaranteedEffects` (true by default): extra effects of moves used by a player's Pokemon always happen (Bite flinch, burn chance, stat drops, etc.).
@@ -63,3 +63,6 @@ From a real latest.log: Exp. Share failed to hook (reflection 'argument type mis
 
 ## v1.1.19
 Config file `config/maxivcapture.properties` is now a documented file: grouped, every option explained in a comment, created on first start. `/maxiv reload` re-reads it without restarting.
+
+## v1.1.20
+Removed the ride-stat modification feature and its config toggle. Existing `maxRideStats` entries in old config files are ignored and removed when the config is next saved.
