@@ -14,45 +14,35 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * Exp. Share for the whole party, like the newer Pokemon games: when a Pokemon of yours earns battle experience,
- * every other (not fainted) Pokemon in the same player's party gets a share of it (default 50%).
- *
- * How: we listen to Cobblemon's "experience gained (pre)" event. All gains of one knock-out arrive in the same tick,
- * so they are collected per player and handled at the end of that tick: the largest single gain (times
- * Config.expShareRatio) goes to every party member that did not get anything. Our own grants use a "sidemod"
- * source and are ignored by the listener, so nothing loops. Everything is reflection + try/catch.
- */
+/** Party-wide battle EXP share. Non-participating, non-fainted party members receive the configured share. */
 public final class ExpShare {
     private ExpShare() {}
 
     private static final class Gain {
         int max;
         final Set<Object> got = new HashSet<>();
-        Object owner; // ServerPlayer
+        Object owner;
+        UUID ownerId;
     }
 
     private static final Map<UUID, Gain> GAINS = new HashMap<>();
-    private static boolean subscribed = false;
-    private static Object SERVER = null;
+    private static Object SERVER;
 
     public static void register() {
         try {
-            // direct (typed) subscription: this is the same call other Cobblemon add-ons use, reflection broke here
             CobblemonEvents.EXPERIENCE_GAINED_EVENT_PRE.subscribe(Priority.LOWEST, event -> {
                 try {
                     if (!event.isCanceled() && event.getSource() instanceof BattleExperienceSource) {
                         onGain(event.getPokemon(), event.getExperience());
                     }
                 } catch (Throwable t) {
-                    MaxIvCapture.LOGGER.warn("Exp share: {}", t.toString());
+                    MaxIvCapture.LOGGER.warn("Exp share: failed to record battle EXP", t);
                 }
                 return Unit.INSTANCE;
             });
-            subscribed = true;
-            MaxIvCapture.LOGGER.info("Exp share: party-wide experience is on.");
+            MaxIvCapture.LOGGER.info("Exp share: subscribed to Cobblemon battle EXP.");
         } catch (Throwable t) {
-            MaxIvCapture.LOGGER.warn("Exp share: could not hook Cobblemon's experience event ({}). Feature off.", t.toString());
+            MaxIvCapture.LOGGER.error("Exp share: could not subscribe to Cobblemon EXP event; feature disabled.", t);
             return;
         }
         ServerTickEvents.END_SERVER_TICK.register(server -> {
@@ -61,88 +51,105 @@ public final class ExpShare {
         });
     }
 
-    private static Object call(Object o, String name) throws Exception {
-        return o.getClass().getMethod(name).invoke(o);
+    private static Object call(Object target, String method) throws Exception {
+        return target.getClass().getMethod(method).invoke(target);
     }
 
     private static void onGain(Object pokemon, int xp) throws Exception {
         if (!Config.expShare() || xp <= 0) return;
-        Object owner = null;
+
+        UUID ownerId = null;
         try {
-            owner = call(pokemon, "getOwnerPlayer");
-        } catch (Throwable ignored) {
-        }
-        if (owner == null && SERVER != null) {
+            ownerId = (UUID) call(pokemon, "getOwnerUUID");
+        } catch (Throwable ignored) { }
+        if (ownerId == null) {
             try {
-                Object uuid = call(pokemon, "getOwnerUUID");
-                Object plist = call(SERVER, "getPlayerList");
-                owner = plist.getClass().getMethod("getPlayer", UUID.class).invoke(plist, uuid);
-            } catch (Throwable ignored) {
-            }
+                Object owner = call(pokemon, "getOwnerPlayer");
+                if (owner != null) ownerId = (UUID) call(owner, "getUUID");
+            } catch (Throwable ignored) { }
         }
+        if (ownerId == null || SERVER == null) return;
+
+        Object playerList = call(SERVER, "getPlayerList");
+        Object owner = playerList.getClass().getMethod("getPlayer", UUID.class).invoke(playerList, ownerId);
         if (owner == null) return;
-        UUID id = (UUID) call(owner, "getUUID");
-        Gain g = GAINS.computeIfAbsent(id, k -> new Gain());
-        g.owner = owner;
-        g.max = Math.max(g.max, xp);
-        g.got.add(pokemon);
+
+        Gain gain = GAINS.computeIfAbsent(ownerId, ignored -> new Gain());
+        gain.owner = owner;
+        gain.ownerId = ownerId;
+        gain.max = Math.max(gain.max, xp);
+        gain.got.add(pokemon);
     }
 
     private static void flush() {
         if (GAINS.isEmpty()) return;
-        Map<UUID, Gain> copy = new HashMap<>(GAINS);
+        Map<UUID, Gain> pending = new HashMap<>(GAINS);
         GAINS.clear();
-        for (Gain g : copy.values()) {
+        for (Gain gain : pending.values()) {
             try {
-                award(g);
+                award(gain);
             } catch (Throwable t) {
-                MaxIvCapture.LOGGER.warn("Exp share: could not give party experience: {}", t.toString());
+                MaxIvCapture.LOGGER.error("Exp share: failed to distribute party EXP for {}", gain.ownerId, t);
             }
         }
     }
 
-    private static void award(Gain g) throws Exception {
-        int xp = (int) Math.round(g.max * Config.expShareRatio());
-        if (xp <= 0) return;
-        Class<?> cob = Class.forName("com.cobblemon.mod.common.Cobblemon");
-        Object inst = cob.getField("INSTANCE").get(null);
-        Object storage = call(inst, "getStorage");
-        Method getParty = null;
-        for (Method m : storage.getClass().getMethods()) {
-            if (m.getName().equals("getParty") && m.getParameterCount() == 1 && m.getParameterTypes()[0].isInstance(g.owner)) {
-                getParty = m;
-                break;
-            }
+    private static Object findParty(Object storage, Gain gain) throws Exception {
+        // Cobblemon versions expose party lookup by either player UUID or ServerPlayer.
+        for (Method method : storage.getClass().getMethods()) {
+            if (!method.getName().equals("getParty") || method.getParameterCount() != 1) continue;
+            Class<?> parameter = method.getParameterTypes()[0];
+            Object argument = null;
+            if (parameter == UUID.class) argument = gain.ownerId;
+            else if (parameter.isInstance(gain.owner)) argument = gain.owner;
+            if (argument == null) continue;
+            Object party = method.invoke(storage, argument);
+            if (party != null) return party;
         }
-        if (getParty == null) throw new NoSuchMethodException("getParty(ServerPlayer)");
-        Object party = getParty.invoke(storage, g.owner);
+        throw new NoSuchMethodException("Cobblemon storage getParty(UUID or ServerPlayer)");
+    }
 
-        Class<?> srcC = Class.forName("com.cobblemon.mod.common.api.pokemon.experience.SidemodExperienceSource");
-        Constructor<?> ctor = srcC.getConstructor(String.class);
-        Object source = ctor.newInstance("maxivcapture");
+    private static void award(Gain gain) throws Exception {
+        int xp = (int) Math.round(gain.max * Config.expShareRatio());
+        if (xp <= 0) return;
+
+        Class<?> cobblemonClass = Class.forName("com.cobblemon.mod.common.Cobblemon");
+        Object cobblemon = cobblemonClass.getField("INSTANCE").get(null);
+        Object storage = call(cobblemon, "getStorage");
+        Object party = findParty(storage, gain);
+
+        Class<?> sourceClass = Class.forName("com.cobblemon.mod.common.api.pokemon.experience.SidemodExperienceSource");
+        Constructor<?> sourceConstructor = sourceClass.getConstructor(String.class);
+        Object source = sourceConstructor.newInstance("maxivcapture");
 
         int given = 0;
-        for (Object p : (Iterable<?>) party) {
-            if (p == null || g.got.contains(p)) continue;
-            boolean fainted = (Boolean) call(p, "isFainted");
-            if (fainted) continue;
-            Method withPlayer = null, plain = null;
-            for (Method m : p.getClass().getMethods()) {
-                if (m.getName().equals("addExperienceWithPlayer") && m.getParameterCount() == 3) withPlayer = m;
-                if (m.getName().equals("addExperience") && m.getParameterCount() == 2) plain = m;
+        for (Object pokemon : (Iterable<?>) party) {
+            if (pokemon == null || gain.got.contains(pokemon)) continue;
+            if (Boolean.TRUE.equals(call(pokemon, "isFainted"))) continue;
+
+            Method withPlayer = null;
+            Method plain = null;
+            for (Method method : pokemon.getClass().getMethods()) {
+                if (method.getName().equals("addExperienceWithPlayer") && method.getParameterCount() == 3) withPlayer = method;
+                if (method.getName().equals("addExperience") && method.getParameterCount() == 2) plain = method;
             }
-            if (withPlayer != null) withPlayer.invoke(p, g.owner, source, xp);   // shows level-up / evolution like normal
-            else if (plain != null) plain.invoke(p, source, xp);
-            else throw new NoSuchMethodException("addExperience(source, xp)");
+
+            if (withPlayer != null) withPlayer.invoke(pokemon, gain.owner, source, xp);
+            else if (plain != null) plain.invoke(pokemon, source, xp);
+            else throw new NoSuchMethodException("Pokemon addExperience method");
+
             given++;
         }
+
         if (given > 0) {
             try {
-                Object msg = Class.forName("net.minecraft.network.chat.Component").getMethod("literal", String.class)
-                        .invoke(null, "§aExp. Share: " + given + " other Pokémon got " + xp + " exp.");
-                g.owner.getClass().getMethod("sendSystemMessage", Class.forName("net.minecraft.network.chat.Component")).invoke(g.owner, msg);
-            } catch (Throwable ignored) {
-            }
+                Object message = Class.forName("net.minecraft.network.chat.Component")
+                        .getMethod("literal", String.class)
+                        .invoke(null, "§aExp. Share: " + given + " other Pokémon got " + xp + " EXP.");
+                gain.owner.getClass()
+                        .getMethod("sendSystemMessage", Class.forName("net.minecraft.network.chat.Component"))
+                        .invoke(gain.owner, message);
+            } catch (Throwable ignored) { }
         }
     }
 }
