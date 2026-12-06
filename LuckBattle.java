@@ -38,7 +38,7 @@ public final class LuckBattle {
             + "var f=pg?pg:Object.getPrototypeOf(this).getDamage;return f.call(this,s,t,m,q);};gd.__luck=1;gd.__orig=pg;"
             + "var um=function(){var a=Array.prototype.slice.call(arguments);try{var m=a[0],p=a[1];if(mine(p)){"
             + "var am=(m&&typeof m.hit==='number')?m:this.dex.getActiveMove(m);"
-            + "if(C.acc)am.accuracy=true;"
+            + "if(C.acc){am.accuracy=true;am.alwaysHit=true;}"
             + "if(C.eff){if(am.secondary&&am.secondary.chance)am.secondary.chance=100;"
             + "if(am.secondaries)for(var i=0;i<am.secondaries.length;i++){if(am.secondaries[i]&&am.secondaries[i].chance)am.secondaries[i].chance=100;}"
             + "if(am.self&&am.self.chance)am.self.chance=100;}"

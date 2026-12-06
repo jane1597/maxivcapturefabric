@@ -39,9 +39,13 @@ public final class BallBuff {
             } catch (InvocationTargetException e) {
                 throw e.getCause();
             }
-            if (method.getName().equals("modifyCatchRate") && result instanceof Float f) {
-                float m = (float) Config.ballMultiplier();
-                return f * m;
+            if (method.getName().equals("modifyCatchRate") && result instanceof Number n) {
+                double boosted = n.doubleValue() * Config.ballMultiplier();
+                Class<?> type = method.getReturnType();
+                if (type == float.class || type == Float.class) return (float) boosted;
+                if (type == double.class || type == Double.class) return boosted;
+                if (type == int.class || type == Integer.class) return (int) Math.round(boosted);
+                if (type == long.class || type == Long.class) return Math.round(boosted);
             }
             return result;
         }
@@ -84,19 +88,13 @@ public final class BallBuff {
             for (Object ball : balls) {
                 if (wrap(ball)) wrapped++;
             }
-            if (!logged) {
-                logged = true;
-                if (wrapped == 0) {
-                    MaxIvCapture.LOGGER.warn("Ball buff: found {} balls but could not wrap any catch rate modifier (Cobblemon changed?). Balls left alone. {}", balls.size(), describe(balls));
-                } else {
-                    MaxIvCapture.LOGGER.info("Ball buff: catch rate x{} on {} Poke Balls.", Config.ballMultiplier(), wrapped);
-                }
+            if (wrapped == 0) {
+                MaxIvCapture.LOGGER.warn("Ball buff diagnostic: found {} Cobblemon balls; wrapped 0 catch-rate modifiers. Balls are NOT boosted. {}", balls.size(), describe(balls));
+            } else {
+                MaxIvCapture.LOGGER.info("Ball buff diagnostic: catch rate multiplier x{} active on {} of {} discovered Poke Balls.", Config.ballMultiplier(), wrapped, balls.size());
             }
         } catch (Throwable t) {
-            if (!logged) {
-                logged = true;
-                MaxIvCapture.LOGGER.warn("Ball buff: could not reach Cobblemon's balls: {}", t.toString());
-            }
+            MaxIvCapture.LOGGER.warn("Ball buff diagnostic: could not reach Cobblemon's balls: {}", t.toString());
         }
     }
 

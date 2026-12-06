@@ -18,6 +18,8 @@ public final class Config {
     public static volatile boolean expShare = true;
     public static volatile double expShareRatio = 0.5;
     public static volatile double ballMultiplier = 2.0;
+    /** Keeps friendship and fullness maxed for all Pokémon in the player's party and PC. */
+    public static volatile boolean keepPokemonHappy = true;
     public static volatile int cropGrowthMultiplier = 1;
     public static volatile boolean guaranteedPokemonDrops = true;
 
@@ -54,6 +56,7 @@ public final class Config {
             expShare = Boolean.parseBoolean(p.getProperty("expShare", "true").trim());
             expShareRatio = Math.max(0.0, Math.min(5.0, Double.parseDouble(p.getProperty("expShareRatio", "0.5").trim())));
             ballMultiplier = Math.max(1.0, Math.min(20.0, Double.parseDouble(p.getProperty("ballMultiplier", "2.0").trim())));
+            keepPokemonHappy = Boolean.parseBoolean(p.getProperty("keepPokemonHappy", "true").trim());
             cropGrowthMultiplier = Math.max(1, Math.min(100, Integer.parseInt(p.getProperty("cropGrowthMultiplier", "1").trim())));
             guaranteedPokemonDrops = Boolean.parseBoolean(p.getProperty("guaranteedPokemonDrops", "true").trim());
             luckyBattles = Boolean.parseBoolean(p.getProperty("luckyBattles", "true").trim());
@@ -84,6 +87,9 @@ public final class Config {
         s.append("# ---------- Pokeballs ----------\n");
         s.append("# Catch rate multiplier on top of EVERY ball. 1 = vanilla, 2 = double (Poke 1x->2x, Great 1.5x->3x ...). Range 1-20.\n");
         s.append("ballMultiplier=").append(ballMultiplier).append("\n\n");
+        s.append("# ---------- Pokemon wellbeing ----------\n");
+        s.append("# true = all of your Pokemon in your party and PC stay at maximum friendship and fullness (hunger).\n");
+        s.append("keepPokemonHappy=").append(keepPokemonHappy).append("\n\n");
 
         s.append("# ---------- Exp. Share ----------\n");
         s.append("# true = when one of your Pokemon earns battle exp, the other healthy Pokemon in your party get a share too.\n");
@@ -137,6 +143,7 @@ public final class Config {
             case "guaranteedEffects" -> guaranteedEffects = v;
             case "doubleItemEffects" -> doubleItemEffects = v;
             case "expShare" -> expShare = v;
+            case "keepPokemonHappy" -> keepPokemonHappy = v;
             case "guaranteedPokemonDrops" -> guaranteedPokemonDrops = v;
             default -> { return false; }
         }
@@ -145,7 +152,7 @@ public final class Config {
         return true;
     }
 
-    public static final String[] TOGGLES = {"luckyBattles", "alwaysCrit", "maxMultiHit", "alwaysHit", "guaranteedEffects", "doubleItemEffects", "expShare", "guaranteedPokemonDrops"};
+    public static final String[] TOGGLES = {"luckyBattles", "alwaysCrit", "maxMultiHit", "alwaysHit", "guaranteedEffects", "doubleItemEffects", "expShare", "guaranteedPokemonDrops", "keepPokemonHappy"};
 
     public static boolean get(String name) {
         return switch (name) {
@@ -156,6 +163,7 @@ public final class Config {
             case "guaranteedEffects" -> guaranteedEffects;
             case "doubleItemEffects" -> doubleItemEffects;
             case "expShare" -> expShare;
+            case "keepPokemonHappy" -> keepPokemonHappy;
             case "guaranteedPokemonDrops" -> guaranteedPokemonDrops;
             default -> false;
         };

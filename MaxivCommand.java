@@ -26,6 +26,7 @@ public final class MaxivCommand {
                         for (String n : Config.TOGGLES) sb.append("\n  ").append(n).append(" = ").append(Config.get(n));
                         sb.append("\n  cropGrowthMultiplier = ").append(Config.cropGrowth());
                         sb.append("\n  ballMultiplier = ").append(Config.ballMultiplier());
+                        sb.append("\n  keepPokemonHappy = ").append(Config.keepPokemonHappy);
                         sb.append("\n  pastureDropsPerHour = ").append(Config.pastureDropsPerHour());
                         String msg = sb.toString();
                         ctx.getSource().sendSuccess(() -> Component.literal(msg), false);

@@ -69,3 +69,10 @@ Removed the ride-stat modification feature and its config toggle. Existing `maxR
 
 ## v1.1.21
 Added detailed runtime diagnostics for EXP Share so `latest.log` identifies whether the battle EXP event fires, whether the Pokémon owner can be resolved, and whether the party lookup succeeds. Mod and JAR version bumped to 1.1.21.
+
+
+## v1.1.22
+- OHKO moves now explicitly set Showdown's `alwaysHit` flag, the accuracy bypass used by the battle engine for OHKO moves. Standard level and type immunities still apply.
+- Poké Ball multiplier now supports numeric catch-rate modifier return types and logs how many ball modifiers were successfully wrapped. Check `latest.log` for `Ball buff diagnostic`.
+- Added `keepPokemonHappy` (default true): keeps all player-owned Pokémon in the party and PC at maximum friendship and fullness (hunger). Toggle with `/maxiv set keepPokemonHappy false`.
+- Version bumped to 1.1.22.
