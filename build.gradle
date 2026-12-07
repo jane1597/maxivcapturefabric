@@ -2,7 +2,7 @@ plugins {
     id 'fabric-loom' version '1.7-SNAPSHOT'
 }
 
-version = '1.1.23'
+version = '1.1.24'
 group = 'com.maxivcapture'
 
 base {
@@ -12,10 +12,13 @@ base {
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 repositories {
-    maven { url = 'https://artifacts.impactdev.net/repository/development/' }
-    maven { url = 'https://maven.impactdev.net/repository/development/' }
-    mavenCentral()
+    // Resolve Fabric API from Fabric's own Maven before trying Cobblemon repositories.
+    maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
     maven { name = 'Terraformers'; url = 'https://maven.terraformersmc.com/releases/' }
+    mavenCentral()
+    // Cobblemon artifacts are hosted on ImpactDev.
+    maven { url = 'https://maven.impactdev.net/repository/development/' }
+    maven { url = 'https://artifacts.impactdev.net/repository/development/' }
 }
 
 dependencies {
