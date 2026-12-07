@@ -2,7 +2,7 @@ plugins {
     id 'fabric-loom' version '1.7-SNAPSHOT'
 }
 
-version = '1.1.24'
+version = '1.1.25'
 group = 'com.maxivcapture'
 
 base {
@@ -12,13 +12,46 @@ base {
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 repositories {
-    // Resolve Fabric API from Fabric's own Maven before trying Cobblemon repositories.
-    maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
-    maven { name = 'Terraformers'; url = 'https://maven.terraformersmc.com/releases/' }
+    // Route Fabric API only to Fabric's official Maven repository.
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Fabric'
+                url = 'https://maven.fabricmc.net/'
+            }
+        }
+        filter {
+            includeGroup 'net.fabricmc'
+        }
+    }
+
+    // Route Mod Menu only to Terraformers' Maven repository.
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Terraformers'
+                url = 'https://maven.terraformersmc.com/releases/'
+            }
+        }
+        filter {
+            includeGroup 'com.terraformersmc'
+        }
+    }
+
+    // Cobblemon 1.7.0 for Minecraft 1.21.1 from CurseMaven.
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'CurseMaven'
+                url = 'https://www.cursemaven.com'
+            }
+        }
+        filter {
+            includeGroup 'curse.maven'
+        }
+    }
+
     mavenCentral()
-    // Cobblemon artifacts are hosted on ImpactDev.
-    maven { url = 'https://maven.impactdev.net/repository/development/' }
-    maven { url = 'https://artifacts.impactdev.net/repository/development/' }
 }
 
 dependencies {
@@ -26,7 +59,7 @@ dependencies {
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc:fabric-api:${project.fabric_api_version}"
-    modCompileOnly "com.cobblemon:fabric:${project.cobblemon_version}"
+    modCompileOnly "curse.maven:cobblemon-687131:7247586"
     modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
     compileOnly 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
 }
