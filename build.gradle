@@ -2,7 +2,7 @@ plugins {
     id 'fabric-loom' version '1.7-SNAPSHOT'
 }
 
-version = '1.1.25'
+version = '1.1.26'
 group = 'com.maxivcapture'
 
 base {
@@ -21,7 +21,7 @@ repositories {
             }
         }
         filter {
-            includeGroup 'net.fabricmc'
+            includeGroup 'net.fabricmc.fabric-api'
         }
     }
 
@@ -58,7 +58,7 @@ dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modImplementation "net.fabricmc:fabric-api:${project.fabric_api_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     modCompileOnly "curse.maven:cobblemon-687131:7247586"
     modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
     compileOnly 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
