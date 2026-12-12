@@ -4,6 +4,11 @@ Every Pokemon you catch with a Poke Ball gets 31 IVs in all six stats.
 Wild Pokemon you did not catch, trades and starters are not changed.
 Put the jar in `mods`. Needs Cobblemon and Fabric API (Cobbleverse has both).
 
+## v1.1.29
+- Rebuilds automatic party EXP Share to read the Pokémon's direct Cobblemon PlayerPartyStore and award the party share immediately during the battle EXP event. No held item is required.
+- Prevents recursive EXP sharing and duplicate EXP multiplication when the mod awards its own party share.
+- Keeps the configurable Pokémon EXP multiplier and CobbleDollars battle-income multiplier from v1.1.28.
+
 ## v1.1.28
 - Adds a configurable Pokémon EXP multiplier for battle, candy, and other Cobblemon EXP rewards.
 - Adds a configurable CobbleDollars income multiplier that multiplies the existing `cobbleDollarsIncomeMultiplier` setting for wild, NPC and Quick Battle rewards. The original pack value is backed up once so repeated launches do not compound the multiplier.
