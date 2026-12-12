@@ -18,6 +18,10 @@ public final class Config {
     public static volatile boolean expShare = true;
     public static volatile double expShareRatio = 0.5;
     public static volatile double ballMultiplier = 2.0;
+    /** Multiplier for all Pokémon experience gained through Cobblemon's experience event. */
+    public static volatile double expGainMultiplier = 2.0;
+    /** Multiplier applied on top of CobbleDollars' existing battle-income multiplier. */
+    public static volatile double moneyGainMultiplier = 2.0;
     /** Keeps friendship and fullness maxed for all Pokémon in the player's party and PC. */
     public static volatile boolean keepPokemonHappy = true;
     /** Every eligible Poké Ball throw triggers the one-shake critical capture check. */
@@ -58,6 +62,8 @@ public final class Config {
             expShare = Boolean.parseBoolean(p.getProperty("expShare", "true").trim());
             expShareRatio = Math.max(0.0, Math.min(5.0, Double.parseDouble(p.getProperty("expShareRatio", "0.5").trim())));
             ballMultiplier = Math.max(1.0, Math.min(20.0, Double.parseDouble(p.getProperty("ballMultiplier", "2.0").trim())));
+            expGainMultiplier = Math.max(1.0, Math.min(20.0, Double.parseDouble(p.getProperty("expGainMultiplier", "2.0").trim())));
+            moneyGainMultiplier = Math.max(1.0, Math.min(20.0, Double.parseDouble(p.getProperty("moneyGainMultiplier", "2.0").trim())));
             keepPokemonHappy = Boolean.parseBoolean(p.getProperty("keepPokemonHappy", "true").trim());
             alwaysCriticalCapture = Boolean.parseBoolean(p.getProperty("alwaysCriticalCapture", "true").trim());
             cropGrowthMultiplier = Math.max(1, Math.min(100, Integer.parseInt(p.getProperty("cropGrowthMultiplier", "1").trim())));
@@ -89,7 +95,12 @@ public final class Config {
 
         s.append("# ---------- Pokeballs ----------\n");
         s.append("# Catch rate multiplier on top of EVERY ball. 1 = vanilla, 2 = double (Poke 1x->2x, Great 1.5x->3x ...). Range 1-20.\n");
-        s.append("ballMultiplier=").append(ballMultiplier).append("\n\n");
+        s.append("ballMultiplier=").append(ballMultiplier).append("\n");
+        s.append("\n# ---------- Progression boosts ----------\n");
+        s.append("# Multiplier for Pokémon EXP from battles, candies and other Cobblemon experience rewards. Range 1-20.\n");
+        s.append("expGainMultiplier=").append(expGainMultiplier).append("\n");
+        s.append("# Multiplier applied on top of CobbleDollars' own battle-income setting (wild/NPC/Quick Battle). Restart to apply. Range 1-20.\n");
+        s.append("moneyGainMultiplier=").append(moneyGainMultiplier).append("\n\n");
         s.append("# ---------- Pokemon wellbeing ----------\n");
         s.append("# true = all of your Pokemon in your party and PC stay at maximum friendship and fullness (hunger).\n");
         s.append("keepPokemonHappy=").append(keepPokemonHappy).append("\n");
