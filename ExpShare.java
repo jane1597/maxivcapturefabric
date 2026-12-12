@@ -4,67 +4,46 @@ import com.cobblemon.mod.common.api.Priority;
 import com.cobblemon.mod.common.api.events.CobblemonEvents;
 import com.cobblemon.mod.common.api.pokemon.experience.BattleExperienceSource;
 import kotlin.Unit;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
 import java.lang.reflect.Method;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
 
-/** Gives every other healthy Pokemon in the player's party a bonus share of battle EXP. */
+/**
+ * Automatic party EXP Share, with the classic held-item behavior but no item needed.
+ * Uses the event Pokemon's direct PlayerPartyStore relationship instead of searching
+ * global storage by a guessed owner identifier.
+ */
 public final class ExpShare {
     private ExpShare() {}
 
-    private static final class Gain {
-        int max;
-        Object owner;
-        UUID ownerId;
-    }
-
-    private static final Map<UUID, Gain> GAINS = new HashMap<>();
-    private static Object SERVER;
+    private static final ThreadLocal<Boolean> DISTRIBUTING = ThreadLocal.withInitial(() -> false);
     private static Object SHARE_SOURCE;
     private static boolean experienceBoostLogged;
+    private static boolean expShareLogged;
 
     public static void register() {
-        // Capture the server before battle events can be processed.
-        ServerTickEvents.START_SERVER_TICK.register(server -> SERVER = server);
-        ServerTickEvents.END_SERVER_TICK.register(server -> flush());
-
         CobblemonEvents.EXPERIENCE_GAINED_EVENT_PRE.subscribe(Priority.LOWEST, event -> {
             try {
-                if (!event.isCanceled()) {
-                    Object source = event.getSource();
-                    int experience = event.getExperience();
+                // Our own party rewards re-enter this event. Do not amplify them again
+                // or recursively distribute them a second time.
+                if (event.isCanceled() || DISTRIBUTING.get()) {
+                    return Unit.INSTANCE;
+                }
 
-                    // Boost normal Pokémon EXP rewards. Exclude our own party-share
-                    // awards because their amount is already calculated from boosted EXP.
-                    if (source != SHARE_SOURCE) {
-                        experience = applyExperienceMultiplier(event, experience);
-                    }
+                int experience = applyExperienceMultiplier(event, event.getExperience());
 
-                    if (source instanceof BattleExperienceSource) {
-                        recordGain(event.getPokemon(), experience);
-                    }
+                if (Config.expShare() && event.getSource() instanceof BattleExperienceSource) {
+                    distributePartyShare(event.getPokemon(), experience);
                 }
             } catch (Throwable t) {
-                MaxIvCapture.LOGGER.error("EXP boost / Exp Share: could not process experience event", t);
+                MaxIvCapture.LOGGER.error("EXP boost / party EXP Share: experience event processing failed", t);
             }
             return Unit.INSTANCE;
         });
-        MaxIvCapture.LOGGER.info("Exp share: battle EXP listener registered.");
+
+        MaxIvCapture.LOGGER.info("Automatic party EXP Share registered (no held item required).");
     }
 
-    private static Object invokeNoArgs(Object target, String name) throws Exception {
-        return target.getClass().getMethod(name).invoke(target);
-    }
-
-    /**
-     * Multiplies the mutable EXP amount in Cobblemon's ExperienceGainedEvent.Pre.
-     * Reflection keeps this sidemod tolerant of minor event API signature changes.
-     */
+    /** Changes the amount on Cobblemon's pre-EXP event before Cobblemon applies it. */
     private static int applyExperienceMultiplier(Object event, int original) throws Exception {
         double multiplier = Config.expGainMultiplier;
         if (original <= 0 || multiplier <= 1.0) return original;
@@ -74,6 +53,7 @@ public final class ExpShare {
         if (boosted == original) return original;
 
         try {
+            // ExperienceGainedPreEvent exposes a mutable experience property.
             Method setter = event.getClass().getMethod("setExperience", int.class);
             setter.invoke(event, boosted);
         } catch (NoSuchMethodException noSetter) {
@@ -86,92 +66,76 @@ public final class ExpShare {
                     type = type.getSuperclass();
                 }
             }
-            if (field == null) throw new NoSuchFieldException("ExperienceGainedEvent.Pre has no setExperience(int) or experience field");
+            if (field == null) {
+                throw new NoSuchFieldException("ExperienceGainedPreEvent has no experience setter or field");
+            }
             field.setAccessible(true);
             field.setInt(event, boosted);
         }
 
         if (!experienceBoostLogged) {
             experienceBoostLogged = true;
-            MaxIvCapture.LOGGER.info("Pokémon EXP boost active: x{} (battle, candy and other Cobblemon EXP events).", multiplier);
+            MaxIvCapture.LOGGER.info("Pokémon EXP multiplier active: x{}.", multiplier);
         }
         return boosted;
     }
 
-    private static synchronized Object getShareSource() throws Exception {
-        if (SHARE_SOURCE == null) {
-            Class<?> sourceClass = Class.forName("com.cobblemon.mod.common.api.pokemon.experience.SidemodExperienceSource");
-            SHARE_SOURCE = sourceClass.getConstructor(String.class).newInstance("maxivcapture");
-        }
-        return SHARE_SOURCE;
-    }
+    /**
+     * Gives each other non-fainted Pokémon in the same player's party a share of
+     * the experience earned by the Pokémon that triggered the battle EXP event.
+     */
+    private static void distributePartyShare(Object earningPokemon, int earnedExperience) throws Exception {
+        double ratio = Config.expShareRatio();
+        int share = (int) Math.round(earnedExperience * ratio);
+        if (earnedExperience <= 0 || share <= 0) return;
 
-    private static UUID findOwnerId(Object pokemon) {
-        for (String name : new String[]{"getOwnerUUID", "getOwnerUuid"}) {
-            try {
-                Object value = invokeNoArgs(pokemon, name);
-                if (value instanceof UUID id) return id;
-            } catch (Throwable ignored) {}
+        // Cobblemon's Pokemon.storeCoordinates is a SettableObservable containing
+        // StoreCoordinates; those coordinates hold the actual party store.
+        Object coordinatesObservable = invokeNoArgs(earningPokemon, "getStoreCoordinates");
+        if (coordinatesObservable == null) return;
+        Object coordinates = invokeNoArgs(coordinatesObservable, "get");
+        if (coordinates == null) return;
+        Object store = invokeNoArgs(coordinates, "getStore");
+        if (store == null) return;
+
+        Class<?> playerPartyStore = Class.forName(
+                "com.cobblemon.mod.common.api.storage.party.PlayerPartyStore");
+        if (!playerPartyStore.isInstance(store)) return;
+        if (!(store instanceof Iterable<?> party)) return;
+
+        Object owner = invokeNoArgs(earningPokemon, "getOwnerPlayer");
+        if (owner == null) {
+            MaxIvCapture.LOGGER.warn("EXP Share: found a player party, but its owner is not online.");
+            return;
         }
+
+        Object source = getShareSource();
+        int awarded = 0;
+        DISTRIBUTING.set(true);
         try {
-            Object player = invokeNoArgs(pokemon, "getOwnerPlayer");
-            if (player != null) {
-                Object value = invokeNoArgs(player, "getUUID");
-                if (value instanceof UUID id) return id;
+            for (Object member : party) {
+                if (member == null || member == earningPokemon || isFainted(member) || !canLevelUpFurther(member)) {
+                    continue;
+                }
+                addExperienceWithPlayer(member, owner, source, share);
+                awarded++;
             }
-        } catch (Throwable ignored) {}
-        return null;
-    }
-
-    private static void recordGain(Object pokemon, int xp) throws Exception {
-        if (!Config.expShare() || xp <= 0) return;
-        if (SERVER == null) {
-            MaxIvCapture.LOGGER.warn("Exp share diagnostic: received battle EXP before server reference was available.");
-            return;
+        } finally {
+            DISTRIBUTING.set(false);
         }
 
-        UUID ownerId = findOwnerId(pokemon);
-        if (ownerId == null) {
-            MaxIvCapture.LOGGER.warn("Exp share diagnostic: battle EXP event received ({} EXP), but Pokemon {} has no owner UUID. Source type: {}.", xp, pokemon, pokemon.getClass().getName());
-            return;
-        }
-
-        Object playerList = invokeNoArgs(SERVER, "getPlayerList");
-        Object owner = playerList.getClass().getMethod("getPlayer", UUID.class).invoke(playerList, ownerId);
-        if (owner == null) { MaxIvCapture.LOGGER.warn("Exp share diagnostic: owner {} is not online; cannot distribute {} EXP.", ownerId, xp); return; }
-
-        Gain gain = GAINS.computeIfAbsent(ownerId, ignored -> new Gain());
-        gain.owner = owner;
-        gain.ownerId = ownerId;
-        gain.max = Math.max(gain.max, xp);
-        MaxIvCapture.LOGGER.info("Exp share diagnostic: captured {} battle EXP for player {} from source {}.", xp, ownerId, "BattleExperienceSource");
-    }
-
-    private static void flush() {
-        if (GAINS.isEmpty()) return;
-        Map<UUID, Gain> pending = new HashMap<>(GAINS);
-        GAINS.clear();
-        for (Gain gain : pending.values()) {
-            try {
-                distribute(gain);
-            } catch (Throwable t) {
-                MaxIvCapture.LOGGER.error("Exp share: distribution failed for player {}", gain.ownerId, t);
-                sendMessage(gain.owner, "§cMax IV Capture: EXP Share failed; check the latest.log.");
+        if (awarded > 0) {
+            if (!expShareLogged) {
+                expShareLogged = true;
+                MaxIvCapture.LOGGER.info("Automatic party EXP Share active: {} EXP to each eligible party member (ratio x{}).",
+                        share, ratio);
             }
+            sendMessage(owner, "§aEXP Share: " + share + " EXP awarded to " + awarded + " other eligible party Pokémon.");
         }
     }
 
-    private static Object findParty(Object storage, Gain gain) throws Exception {
-        for (Method method : storage.getClass().getMethods()) {
-            if (!method.getName().equals("getParty") || method.getParameterCount() != 1) continue;
-            Class<?> parameter = method.getParameterTypes()[0];
-            Object argument = parameter == UUID.class ? gain.ownerId
-                    : parameter.isInstance(gain.owner) ? gain.owner : null;
-            if (argument == null) continue;
-            Object result = method.invoke(storage, argument);
-            if (result != null && result instanceof Iterable<?>) return result;
-        }
-        throw new NoSuchMethodException("Could not find iterable Cobblemon party using player UUID or ServerPlayer");
+    private static Object invokeNoArgs(Object target, String name) throws Exception {
+        return target.getClass().getMethod(name).invoke(target);
     }
 
     private static boolean isFainted(Object pokemon) {
@@ -182,64 +146,44 @@ public final class ExpShare {
         }
     }
 
-    private static void addExp(Object pokemon, Object owner, Object source, int xp) throws Exception {
-        Method plain = null;
+    private static boolean canLevelUpFurther(Object pokemon) {
+        try {
+            return Boolean.TRUE.equals(invokeNoArgs(pokemon, "canLevelUpFurther"));
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
+    private static synchronized Object getShareSource() throws Exception {
+        if (SHARE_SOURCE == null) {
+            Class<?> sourceClass = Class.forName(
+                    "com.cobblemon.mod.common.api.pokemon.experience.SidemodExperienceSource");
+            SHARE_SOURCE = sourceClass.getConstructor(String.class).newInstance("maxivcapture-exp-share");
+        }
+        return SHARE_SOURCE;
+    }
+
+    private static void addExperienceWithPlayer(Object pokemon, Object owner, Object source, int xp) throws Exception {
         for (Method method : pokemon.getClass().getMethods()) {
-            Class<?>[] p = method.getParameterTypes();
-            if (method.getName().equals("addExperienceWithPlayer") && p.length == 3
-                    && p[0].isInstance(owner)
-                    && p[1].isInstance(source)
-                    && (p[2] == int.class || p[2] == Integer.class)) {
+            Class<?>[] parameters = method.getParameterTypes();
+            if (method.getName().equals("addExperienceWithPlayer")
+                    && parameters.length == 3
+                    && parameters[0].isInstance(owner)
+                    && parameters[1].isInstance(source)
+                    && (parameters[2] == int.class || parameters[2] == Integer.class)) {
                 method.invoke(pokemon, owner, source, xp);
                 return;
             }
-            if (method.getName().equals("addExperience") && p.length == 2
-                    && p[0].isInstance(source)
-                    && (p[1] == int.class || p[1] == Integer.class)) {
-                plain = method;
-            }
         }
-        if (plain != null) {
-            plain.invoke(pokemon, source, xp);
-            return;
-        }
-        throw new NoSuchMethodException("No compatible Cobblemon addExperience method found");
+        throw new NoSuchMethodException("Cobblemon Pokemon.addExperienceWithPlayer(ServerPlayer, ExperienceSource, int) not found");
     }
 
     private static void sendMessage(Object player, String message) {
-        if (player == null) return;
         try {
             Class<?> component = Class.forName("net.minecraft.network.chat.Component");
             Object text = component.getMethod("literal", String.class).invoke(null, message);
             player.getClass().getMethod("sendSystemMessage", component).invoke(player, text);
-        } catch (Throwable ignored) {}
-    }
-
-    private static void distribute(Gain gain) throws Exception {
-        int xp = (int) Math.round(gain.max * Config.expShareRatio());
-        if (xp <= 0) return;
-
-        Class<?> cobblemonClass = Class.forName("com.cobblemon.mod.common.Cobblemon");
-        Object cobblemon = cobblemonClass.getField("INSTANCE").get(null);
-        Object storage = invokeNoArgs(cobblemon, "getStorage");
-        Object party = findParty(storage, gain);
-        MaxIvCapture.LOGGER.info("Exp share diagnostic: party lookup succeeded for player {} using {}.", gain.ownerId, party.getClass().getName());
-
-        Object source = getShareSource();
-
-        int attempted = 0;
-        for (Object pokemon : (Iterable<?>) party) {
-            if (pokemon == null || isFainted(pokemon)) continue;
-            attempted++;
-            addExp(pokemon, gain.owner, source, xp);
-        }
-
-        MaxIvCapture.LOGGER.info("Exp share: awarded/attempted {} bonus EXP for {} other healthy party Pokemon for {}.",
-                xp, attempted, gain.ownerId);
-        if (attempted > 0) {
-            sendMessage(gain.owner, "§aEXP Share: " + xp + " bonus EXP sent to " + attempted + " other party Pokémon.");
-        } else {
-            sendMessage(gain.owner, "§eEXP Share: no eligible other Pokémon in your party (fainted or gained battle EXP).");
+        } catch (Throwable ignored) {
         }
     }
 }
