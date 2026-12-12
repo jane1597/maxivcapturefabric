@@ -1,0 +1,12 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.maxivcapture.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CobblemonCriticalCaptureMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
