@@ -25,6 +25,8 @@ public final class ExpShare {
 
     private static final Map<UUID, Gain> GAINS = new HashMap<>();
     private static Object SERVER;
+    private static Object SHARE_SOURCE;
+    private static boolean experienceBoostLogged;
 
     public static void register() {
         // Capture the server before battle events can be processed.
@@ -33,11 +35,22 @@ public final class ExpShare {
 
         CobblemonEvents.EXPERIENCE_GAINED_EVENT_PRE.subscribe(Priority.LOWEST, event -> {
             try {
-                if (!event.isCanceled() && event.getSource() instanceof BattleExperienceSource) {
-                    recordGain(event.getPokemon(), event.getExperience());
+                if (!event.isCanceled()) {
+                    Object source = event.getSource();
+                    int experience = event.getExperience();
+
+                    // Boost normal Pokémon EXP rewards. Exclude our own party-share
+                    // awards because their amount is already calculated from boosted EXP.
+                    if (source != SHARE_SOURCE) {
+                        experience = applyExperienceMultiplier(event, experience);
+                    }
+
+                    if (source instanceof BattleExperienceSource) {
+                        recordGain(event.getPokemon(), experience);
+                    }
                 }
             } catch (Throwable t) {
-                MaxIvCapture.LOGGER.error("Exp share: could not record battle EXP", t);
+                MaxIvCapture.LOGGER.error("EXP boost / Exp Share: could not process experience event", t);
             }
             return Unit.INSTANCE;
         });
@@ -46,6 +59,51 @@ public final class ExpShare {
 
     private static Object invokeNoArgs(Object target, String name) throws Exception {
         return target.getClass().getMethod(name).invoke(target);
+    }
+
+    /**
+     * Multiplies the mutable EXP amount in Cobblemon's ExperienceGainedEvent.Pre.
+     * Reflection keeps this sidemod tolerant of minor event API signature changes.
+     */
+    private static int applyExperienceMultiplier(Object event, int original) throws Exception {
+        double multiplier = Config.expGainMultiplier;
+        if (original <= 0 || multiplier <= 1.0) return original;
+
+        long rounded = Math.round(original * multiplier);
+        int boosted = (int) Math.min(Integer.MAX_VALUE, Math.max(original, rounded));
+        if (boosted == original) return original;
+
+        try {
+            Method setter = event.getClass().getMethod("setExperience", int.class);
+            setter.invoke(event, boosted);
+        } catch (NoSuchMethodException noSetter) {
+            java.lang.reflect.Field field = null;
+            Class<?> type = event.getClass();
+            while (type != null && field == null) {
+                try {
+                    field = type.getDeclaredField("experience");
+                } catch (NoSuchFieldException ignored) {
+                    type = type.getSuperclass();
+                }
+            }
+            if (field == null) throw new NoSuchFieldException("ExperienceGainedEvent.Pre has no setExperience(int) or experience field");
+            field.setAccessible(true);
+            field.setInt(event, boosted);
+        }
+
+        if (!experienceBoostLogged) {
+            experienceBoostLogged = true;
+            MaxIvCapture.LOGGER.info("Pokémon EXP boost active: x{} (battle, candy and other Cobblemon EXP events).", multiplier);
+        }
+        return boosted;
+    }
+
+    private static synchronized Object getShareSource() throws Exception {
+        if (SHARE_SOURCE == null) {
+            Class<?> sourceClass = Class.forName("com.cobblemon.mod.common.api.pokemon.experience.SidemodExperienceSource");
+            SHARE_SOURCE = sourceClass.getConstructor(String.class).newInstance("maxivcapture");
+        }
+        return SHARE_SOURCE;
     }
 
     private static UUID findOwnerId(Object pokemon) {
@@ -167,8 +225,7 @@ public final class ExpShare {
         Object party = findParty(storage, gain);
         MaxIvCapture.LOGGER.info("Exp share diagnostic: party lookup succeeded for player {} using {}.", gain.ownerId, party.getClass().getName());
 
-        Class<?> sourceClass = Class.forName("com.cobblemon.mod.common.api.pokemon.experience.SidemodExperienceSource");
-        Object source = sourceClass.getConstructor(String.class).newInstance("maxivcapture");
+        Object source = getShareSource();
 
         int attempted = 0;
         for (Object pokemon : (Iterable<?>) party) {
