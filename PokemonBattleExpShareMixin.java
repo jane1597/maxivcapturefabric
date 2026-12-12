@@ -44,6 +44,7 @@ public abstract class PokemonBattleExpShareMixin {
                     value = "INVOKE",
                     target = "Lcom/cobblemon/mod/common/battles/pokemon/BattlePokemon;getFacedOpponents()Ljava/util/Set;"
             ),
+            remap = false,
             require = 1
     )
     private Set<BattlePokemon> maxivcapture$captureRecipient(BattlePokemon battlePokemon) {
@@ -87,6 +88,7 @@ public abstract class PokemonBattleExpShareMixin {
                     value = "INVOKE",
                     target = "Lcom/cobblemon/mod/common/api/pokemon/experience/ExperienceCalculator;calculate(Lcom/cobblemon/mod/common/battles/pokemon/BattlePokemon;Lcom/cobblemon/mod/common/battles/pokemon/BattlePokemon;D)I"
             ),
+            remap = false,
             require = 1
     )
     private int maxivcapture$useConfiguredShareRatio(
