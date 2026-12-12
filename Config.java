@@ -20,6 +20,8 @@ public final class Config {
     public static volatile double ballMultiplier = 2.0;
     /** Keeps friendship and fullness maxed for all Pokémon in the player's party and PC. */
     public static volatile boolean keepPokemonHappy = true;
+    /** Every eligible Poké Ball throw triggers the one-shake critical capture check. */
+    public static volatile boolean alwaysCriticalCapture = true;
     public static volatile int cropGrowthMultiplier = 1;
     public static volatile boolean guaranteedPokemonDrops = true;
 
@@ -57,6 +59,7 @@ public final class Config {
             expShareRatio = Math.max(0.0, Math.min(5.0, Double.parseDouble(p.getProperty("expShareRatio", "0.5").trim())));
             ballMultiplier = Math.max(1.0, Math.min(20.0, Double.parseDouble(p.getProperty("ballMultiplier", "2.0").trim())));
             keepPokemonHappy = Boolean.parseBoolean(p.getProperty("keepPokemonHappy", "true").trim());
+            alwaysCriticalCapture = Boolean.parseBoolean(p.getProperty("alwaysCriticalCapture", "true").trim());
             cropGrowthMultiplier = Math.max(1, Math.min(100, Integer.parseInt(p.getProperty("cropGrowthMultiplier", "1").trim())));
             guaranteedPokemonDrops = Boolean.parseBoolean(p.getProperty("guaranteedPokemonDrops", "true").trim());
             luckyBattles = Boolean.parseBoolean(p.getProperty("luckyBattles", "true").trim());
@@ -144,6 +147,7 @@ public final class Config {
             case "doubleItemEffects" -> doubleItemEffects = v;
             case "expShare" -> expShare = v;
             case "keepPokemonHappy" -> keepPokemonHappy = v;
+            case "alwaysCriticalCapture" -> alwaysCriticalCapture = v;
             case "guaranteedPokemonDrops" -> guaranteedPokemonDrops = v;
             default -> { return false; }
         }
@@ -152,7 +156,7 @@ public final class Config {
         return true;
     }
 
-    public static final String[] TOGGLES = {"luckyBattles", "alwaysCrit", "maxMultiHit", "alwaysHit", "guaranteedEffects", "doubleItemEffects", "expShare", "guaranteedPokemonDrops", "keepPokemonHappy"};
+    public static final String[] TOGGLES = {"luckyBattles", "alwaysCrit", "maxMultiHit", "alwaysHit", "guaranteedEffects", "doubleItemEffects", "expShare", "guaranteedPokemonDrops", "keepPokemonHappy", "alwaysCriticalCapture"};
 
     public static boolean get(String name) {
         return switch (name) {
@@ -164,6 +168,7 @@ public final class Config {
             case "doubleItemEffects" -> doubleItemEffects;
             case "expShare" -> expShare;
             case "keepPokemonHappy" -> keepPokemonHappy;
+            case "alwaysCriticalCapture" -> alwaysCriticalCapture;
             case "guaranteedPokemonDrops" -> guaranteedPokemonDrops;
             default -> false;
         };
