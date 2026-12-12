@@ -4,7 +4,8 @@
   "package": "com.maxivcapture.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "CobblemonCriticalCaptureMixin"
+    "CobblemonCriticalCaptureMixin",
+    "PokemonBattleExpShareMixin"
   ],
   "injectors": {
     "defaultRequire": 0
