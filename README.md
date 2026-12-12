@@ -4,6 +4,9 @@ Every Pokemon you catch with a Poke Ball gets 31 IVs in all six stats.
 Wild Pokemon you did not catch, trades and starters are not changed.
 Put the jar in `mods`. Needs Cobblemon and Fabric API (Cobbleverse has both).
 
+## v1.1.33
+- Marks Cobblemon method invocation targets as non-Minecraft mappings while preserving Minecraft's ItemStack method mapping.
+
 ## v1.1.32
 - Fixes Mixin annotation mapping for Cobblemon-specific battle reward methods.
 
