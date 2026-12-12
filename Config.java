@@ -92,7 +92,9 @@ public final class Config {
         s.append("ballMultiplier=").append(ballMultiplier).append("\n\n");
         s.append("# ---------- Pokemon wellbeing ----------\n");
         s.append("# true = all of your Pokemon in your party and PC stay at maximum friendship and fullness (hunger).\n");
-        s.append("keepPokemonHappy=").append(keepPokemonHappy).append("\n\n");
+        s.append("keepPokemonHappy=").append(keepPokemonHappy).append("\n");
+        s.append("# true = every eligible Poké Ball throw uses a critical capture (one-shake) check; this does not guarantee a catch.\n");
+        s.append("alwaysCriticalCapture=").append(alwaysCriticalCapture).append("\n\n");
 
         s.append("# ---------- Exp. Share ----------\n");
         s.append("# true = when one of your Pokemon earns battle exp, the other healthy Pokemon in your party get a share too.\n");
