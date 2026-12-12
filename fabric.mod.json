@@ -13,7 +13,7 @@
   },
   "mixins": [
     "maxivcapture.mixins.json"
-  },
+  ],
   "suggests": {
     "modmenu": "*"
   },
