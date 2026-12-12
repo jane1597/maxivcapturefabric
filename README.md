@@ -4,6 +4,11 @@ Every Pokemon you catch with a Poke Ball gets 31 IVs in all six stats.
 Wild Pokemon you did not catch, trades and starters are not changed.
 Put the jar in `mods`. Needs Cobblemon and Fabric API (Cobbleverse has both).
 
+## v1.1.28
+- Adds a configurable Pokémon EXP multiplier for battle, candy, and other Cobblemon EXP rewards.
+- Adds a configurable CobbleDollars income multiplier that multiplies the existing `cobbleDollarsIncomeMultiplier` setting for wild, NPC and Quick Battle rewards. The original pack value is backed up once so repeated launches do not compound the multiplier.
+- Adds both controls to the Mod Menu screen. EXP applies immediately; the money setting is applied before CobbleDollars loads on the next game launch.
+
 ## v1.1.27
 - Adds an always-critical-capture option: eligible Poké Ball throws use Cobblemon's one-shake critical-capture path, while the normal one-shake catch check still decides whether the Pokémon is caught.
 - Adds the option to the Mod Menu configuration screen and `/maxiv set` command.
