@@ -2,6 +2,7 @@ package com.maxivcapture.mixin;
 
 import com.cobblemon.mod.common.api.pokemon.experience.ExperienceCalculator;
 import com.cobblemon.mod.common.api.tags.CobblemonItemTags;
+import com.cobblemon.mod.common.api.battles.model.PokemonBattle;
 import com.cobblemon.mod.common.battles.pokemon.BattlePokemon;
 import com.maxivcapture.Config;
 import com.maxivcapture.MaxIvCapture;
@@ -12,22 +13,43 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import com.cobblemon.mod.common.api.battles.model.PokemonBattle;
+
+import java.util.Set;
 
 /**
- * Makes Cobblemon's native EXP Share item check apply to every eligible
- * non-participating party Pokémon when Max IV Capture's setting is enabled.
+ * Makes Cobblemon's native held-item EXP Share check act as though every
+ * eligible player-owned non-participant holds the EXP Share item.
  *
- * Crucially, this runs in PokemonBattle.end(), before the individual Pokemon's
- * addExperience call. Therefore a participating Pokémon at the level cap can
- * receive zero EXP while this loop still awards the native party share to
- * non-participating teammates.
+ * It changes only the existing native decision in PokemonBattle.end(). That
+ * way Cobblemon still owns the reward loop: active participants receive their
+ * normal reward, while every other non-fainted Pokémon in the player's party
+ * gets the configured share, even if the active Pokémon is level-capped.
  */
 @Mixin(PokemonBattle.class)
 public abstract class PokemonBattleExpShareMixin {
 
     @Unique
+    private static final ThreadLocal<BattlePokemon> maxivcapture$currentRecipient = new ThreadLocal<>();
+
+    @Unique
     private static boolean maxivcapture$loggedNativeShare;
+
+    /**
+     * Capture which battle Pokémon is currently being checked for participation.
+     * The next ItemStack.is(EXPERIENCE_SHARE) call in this method belongs to it.
+     */
+    @Redirect(
+            method = "end",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lcom/cobblemon/mod/common/battles/pokemon/BattlePokemon;getFacedOpponents()Ljava/util/Set;"
+            ),
+            require = 1
+    )
+    private Set<BattlePokemon> maxivcapture$captureRecipient(BattlePokemon battlePokemon) {
+        maxivcapture$currentRecipient.set(battlePokemon);
+        return battlePokemon.getFacedOpponents();
+    }
 
     @Redirect(
             method = "end",
@@ -38,10 +60,21 @@ public abstract class PokemonBattleExpShareMixin {
             require = 1
     )
     private boolean maxivcapture$enablePartyWideShare(ItemStack stack, TagKey<Item> tag) {
-        if (Config.expShare() && CobblemonItemTags.EXPERIENCE_SHARE.equals(tag)) {
+        BattlePokemon recipient = maxivcapture$currentRecipient.get();
+        maxivcapture$currentRecipient.remove();
+
+        boolean isPlayersPokemon = false;
+        if (recipient != null) {
+            try {
+                isPlayersPokemon = recipient.getEffectedPokemon().getOwnerPlayer() != null;
+            } catch (Throwable ignored) {
+            }
+        }
+
+        if (Config.expShare() && isPlayersPokemon && CobblemonItemTags.EXPERIENCE_SHARE.equals(tag)) {
             if (!maxivcapture$loggedNativeShare) {
                 maxivcapture$loggedNativeShare = true;
-                MaxIvCapture.LOGGER.info("EXP Share: Cobblemon's native party reward path is enabled (no held item required).");
+                MaxIvCapture.LOGGER.info("EXP Share: Cobblemon's native party reward path is enabled for player-owned Pokémon (no held item required).");
             }
             return true;
         }
@@ -62,9 +95,12 @@ public abstract class PokemonBattleExpShareMixin {
             BattlePokemon defeatedPokemon,
             double participationMultiplier
     ) {
-        if (Config.expShare() && !receivingPokemon.getFacedOpponents().contains(defeatedPokemon)) {
+        if (Config.expShare()
+                && receivingPokemon.getEffectedPokemon().getOwnerPlayer() != null
+                && !receivingPokemon.getFacedOpponents().contains(defeatedPokemon)) {
             participationMultiplier = Config.expShareRatio();
         }
+        maxivcapture$currentRecipient.remove();
         return calculator.calculate(receivingPokemon, defeatedPokemon, participationMultiplier);
     }
 }
