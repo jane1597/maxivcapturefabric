@@ -42,7 +42,8 @@ public abstract class PokemonBattleExpShareMixin {
             method = "end",
             at = @At(
                     value = "INVOKE",
-                    target = "Lcom/cobblemon/mod/common/battles/pokemon/BattlePokemon;getFacedOpponents()Ljava/util/Set;"
+                    target = "Lcom/cobblemon/mod/common/battles/pokemon/BattlePokemon;getFacedOpponents()Ljava/util/Set;",
+                    remap = false
             ),
             remap = false,
             require = 1
@@ -86,7 +87,8 @@ public abstract class PokemonBattleExpShareMixin {
             method = "end",
             at = @At(
                     value = "INVOKE",
-                    target = "Lcom/cobblemon/mod/common/api/pokemon/experience/ExperienceCalculator;calculate(Lcom/cobblemon/mod/common/battles/pokemon/BattlePokemon;Lcom/cobblemon/mod/common/battles/pokemon/BattlePokemon;D)I"
+                    target = "Lcom/cobblemon/mod/common/api/pokemon/experience/ExperienceCalculator;calculate(Lcom/cobblemon/mod/common/battles/pokemon/BattlePokemon;Lcom/cobblemon/mod/common/battles/pokemon/BattlePokemon;D)I",
+                    remap = false
             ),
             remap = false,
             require = 1
