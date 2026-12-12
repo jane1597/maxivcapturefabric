@@ -53,6 +53,12 @@ public final class MaxIvConfigScreen extends Screen {
         addIntButton(leftX, rowY + (row + 2) * 25, columnWidth, "Berry stage seconds",
                 new int[]{30, 60, 120, 300, 600, 1200}, () -> Config.cobblemonStageSeconds,
                 value -> Config.cobblemonStageSeconds = value);
+        addNumberButton(leftX, rowY + (row + 3) * 25, columnWidth, "Pokémon EXP multiplier",
+                new double[]{1, 1.5, 2, 3, 5, 10, 20}, () -> Config.expGainMultiplier,
+                value -> Config.expGainMultiplier = value, false);
+        addNumberButton(rightX, rowY + (row + 3) * 25, columnWidth, "Money gain (restart)",
+                new double[]{1, 1.5, 2, 3, 5, 10, 20}, () -> Config.moneyGainMultiplier,
+                value -> Config.moneyGainMultiplier = value, false);
 
         addRenderableWidget(Button.builder(Component.literal("Done"), button -> {
             Config.save();
