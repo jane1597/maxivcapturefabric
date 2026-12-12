@@ -4,6 +4,10 @@ Every Pokemon you catch with a Poke Ball gets 31 IVs in all six stats.
 Wild Pokemon you did not catch, trades and starters are not changed.
 Put the jar in `mods`. Needs Cobblemon and Fabric API (Cobbleverse has both).
 
+## v1.1.31
+- Restricts the native EXP Share override to player-owned Pokémon so NPC and enemy parties are not boosted.
+- Keeps EXP Share tied to Cobblemon's own battle-end reward loop, including when the active Pokémon is level-capped.
+
 ## v1.1.30
 - Replaces the custom EXP distribution attempt with Cobblemon's own native battle-end EXP Share path.
 - Every eligible non-participating Pokémon in the party receives the configured EXP Share portion without holding an item.
