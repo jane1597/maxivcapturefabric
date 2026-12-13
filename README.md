@@ -4,6 +4,12 @@ Every Pokemon you catch with a Poke Ball gets 31 IVs in all six stats.
 Wild Pokemon you did not catch, trades and starters are not changed.
 Put the jar in `mods`. Needs Cobblemon and Fabric API (Cobbleverse has both).
 
+## v1.1.35
+- Adds an Infinite Gems setting, enabled by default, that lets player-owned Pokémon activate type Gems without consuming or removing the held Gem.
+- Covers all Cobblemon type Gems (Normal, Fire, Water, Grass, Electric, Ice, Fighting, Poison, Ground, Flying, Psychic, Bug, Rock, Ghost, Dragon, Dark, Steel and Fairy).
+- The Gem's normal one-move boost still activates; it can trigger again on later matching moves while the same Gem remains held.
+- Adds the toggle to Mod Menu, config/maxivcapture.properties, and /maxiv set.
+
 ## v1.1.34
 - Increases the default held-item bonus power from the previous 2x-style boost to a configurable 3x bonus-strength setting.
 - Scales positive held-item modifiers more strongly (for example Choice Band-style boosts), makes damage-reduction modifiers stronger too (with a 90% damage-reduction cap), and multiplies item-based healing by the same setting.
