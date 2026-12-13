@@ -42,6 +42,8 @@ public final class Config {
     public static volatile boolean guaranteedEffects = true;
 
     public static volatile boolean doubleItemEffects = true;
+    /** Strength of beneficial held-item effects. 1 = vanilla, 2 = double bonus, 3 = triple bonus. */
+    public static volatile double heldItemPowerMultiplier = 3.0;
 
     /** Pasture Loot drops per hour per Pokemon (its default is 3). 0 = leave Pasture Loot alone. */
     public static volatile int pastureDropsPerHour = 360;
@@ -77,6 +79,7 @@ public final class Config {
             alwaysHit = Boolean.parseBoolean(p.getProperty("alwaysHit", "true").trim());
             guaranteedEffects = Boolean.parseBoolean(p.getProperty("guaranteedEffects", "true").trim());
             doubleItemEffects = Boolean.parseBoolean(p.getProperty("doubleItemEffects", "true").trim());
+            heldItemPowerMultiplier = Math.max(1.0, Math.min(10.0, Double.parseDouble(p.getProperty("heldItemPowerMultiplier", "3.0").trim())));
             pastureDropsPerHour = Math.max(0, Math.min(3600, Integer.parseInt(p.getProperty("pastureDropsPerHour", "360").trim())));
         } catch (Exception e) {
             MaxIvCapture.LOGGER.warn("Bad config, using defaults: {}", e.toString());
@@ -124,7 +127,9 @@ public final class Config {
         s.append("maxMultiHit=").append(maxMultiHit).append("\n");
         s.append("# Every 'chance' move effect always happens (flinch, burn, paralysis, stat drops ...), incl. King's Rock / Razor Fang.\n");
         s.append("guaranteedEffects=").append(guaranteedEffects).append("\n");
-        s.append("# Held items get stronger: Choice Band, Leftovers etc. doubled; Quick Claw and Focus Band always activate.\n");
+        s.append("# Held item power. 1 = normal, 2 = double item bonus, 3 = triple item bonus. Healing and damage boosts scale; damage-reduction items get stronger too. Range 1-10.\n");
+        s.append("heldItemPowerMultiplier=").append(heldItemPowerMultiplier).append("\n");
+        s.append("# Master switch for held-item boosts and guaranteed Quick Claw / Focus Band activations.\n");
         s.append("doubleItemEffects=").append(doubleItemEffects).append("\n\n");
 
         s.append("# ---------- Capture / drops ----------\n");
@@ -200,6 +205,7 @@ public final class Config {
     public static boolean alwaysHit() { return alwaysHit; }
     public static boolean guaranteedEffects() { return guaranteedEffects; }
     public static boolean doubleItemEffects() { return doubleItemEffects; }
+    public static double heldItemPowerMultiplier() { return heldItemPowerMultiplier; }
     public static int pastureDropsPerHour() { return pastureDropsPerHour; }
     public static boolean allDrops() { return guaranteedPokemonDrops; }
 }
