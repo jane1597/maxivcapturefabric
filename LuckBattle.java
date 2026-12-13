@@ -23,16 +23,16 @@ public final class LuckBattle {
     private static final String JS =
             "(function(){"
             + "var A=(typeof scripts!=='undefined'&&scripts.Scripts&&scripts.Scripts.actions)?scripts.Scripts.actions:{};"
-            + "var C={crit:@CRIT@,acc:@ACC@,eff:@EFF@,multi:@MULTI@,items:@ITEMS@};"
+            + "var C={crit:@CRIT@,acc:@ACC@,eff:@EFF@,multi:@MULTI@,items:@ITEMS@,itemPower:@ITEMPOWER@};"
             + "function mine(p){try{return !!(p&&p.side&&p.side.id==='p1');}catch(e){return false;}}"
             + "function base(n){var f=A[n];if(f&&f.__luck)f=f.__orig;return f;}"
             + "function patch(b){if(!C.items||!b||b.__luckItems)return;b.__luckItems=1;"
             + "var cm=b.chainModify;b.chainModify=function(n,d){try{var ef=this.effect,t=this.effectState&&this.effectState.target;"
-            + "if(ef&&ef.effectType==='Item'&&mine(t)){var m=Array.isArray(n)?n[0]/(n[1]?n[1]:1):n/(d?d:1);if(m>1){n=[Math.round((1+(m-1)*2)*4096),4096];d=1;}}}catch(e){}return cm.call(this,n,d);};"
+            + "if(C.items&&ef&&ef.effectType==='Item'&&mine(t)){var m=Array.isArray(n)?n[0]/(n[1]?n[1]:1):n/(d?d:1);var p=Math.max(1,C.itemPower||1);if(m>1)m=1+(m-1)*p;else if(m>0&&m<1)m=Math.max(0.10,1-(1-m)*p);if(m!==1){n=[Math.round(m*4096),4096];d=1;}}}catch(e){}return cm.call(this,n,d);};"
             + "var hl=b.heal;b.heal=function(dm,t,s,e){try{var ef=e?e:this.effect,tt=t?t:(this.event&&this.event.target);"
-            + "if(ef&&ef.effectType==='Item'&&mine(tt)&&dm>0)dm=dm*2;}catch(e2){}return hl.call(this,dm,t,s,e);};"
+            + "if(C.items&&ef&&ef.effectType==='Item'&&mine(tt)&&dm>0)dm=dm*Math.max(1,C.itemPower||1);}catch(e2){}return hl.call(this,dm,t,s,e);};"
             + "var rc=b.randomChance;b.randomChance=function(n,d){try{var ef=this.effect,t=this.effectState&&this.effectState.target;"
-            + "if(ef&&ef.effectType==='Item'&&(ef.id==='quickclaw'||ef.id==='focusband')&&mine(t))return true;}catch(e){}return rc.call(this,n,d);};}"
+            + "if(C.items&&ef&&ef.effectType==='Item'&&(ef.id==='quickclaw'||ef.id==='focusband')&&mine(t))return true;}catch(e){}return rc.call(this,n,d);};}"
             + "var pg=base('getDamage'),pu=base('useMoveInner'),ps=base('secondaries'),pw=base('switchIn');"
             + "var gd=function(s,t,m,q){try{if(C.crit&&mine(s)&&m&&typeof m==='object'&&m.category!=='Status')m.willCrit=true;patch(this.battle);}catch(e){}"
             + "var f=pg?pg:Object.getPrototypeOf(this).getDamage;return f.call(this,s,t,m,q);};gd.__luck=1;gd.__orig=pg;"
@@ -56,7 +56,8 @@ public final class LuckBattle {
                 .replace("@ACC@", String.valueOf(on && Config.alwaysHit()))
                 .replace("@EFF@", String.valueOf(on && Config.guaranteedEffects()))
                 .replace("@MULTI@", String.valueOf(on && Config.maxMultiHit()))
-                .replace("@ITEMS@", String.valueOf(on && Config.doubleItemEffects()));
+                .replace("@ITEMS@", String.valueOf(on && Config.doubleItemEffects()))
+                .replace("@ITEMPOWER@", String.valueOf(Config.heldItemPowerMultiplier()));
     }
 
     public static void register() {
