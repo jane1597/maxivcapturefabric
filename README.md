@@ -4,6 +4,12 @@ Every Pokemon you catch with a Poke Ball gets 31 IVs in all six stats.
 Wild Pokemon you did not catch, trades and starters are not changed.
 Put the jar in `mods`. Needs Cobblemon and Fabric API (Cobbleverse has both).
 
+## v1.1.34
+- Increases the default held-item bonus power from the previous 2x-style boost to a configurable 3x bonus-strength setting.
+- Scales positive held-item modifiers more strongly (for example Choice Band-style boosts), makes damage-reduction modifiers stronger too (with a 90% damage-reduction cap), and multiplies item-based healing by the same setting.
+- Keeps Quick Claw and Focus Band activations guaranteed while the held-item boost toggle is enabled.
+- Adds a Held item power control to Mod Menu (1x, 2x, 3x, 5x, 10x); updates apply to newly started battles.
+
 ## v1.1.33
 - Marks Cobblemon method invocation targets as non-Minecraft mappings while preserving Minecraft's ItemStack method mapping.
 
