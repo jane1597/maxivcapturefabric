@@ -42,6 +42,8 @@ public final class Config {
     public static volatile boolean guaranteedEffects = true;
 
     public static volatile boolean doubleItemEffects = true;
+    /** Keeps type Gems held by player Pokémon after their battle boost activates. */
+    public static volatile boolean infiniteGems = true;
     /** Strength of beneficial held-item effects. 1 = vanilla, 2 = double bonus, 3 = triple bonus. */
     public static volatile double heldItemPowerMultiplier = 3.0;
 
@@ -79,6 +81,7 @@ public final class Config {
             alwaysHit = Boolean.parseBoolean(p.getProperty("alwaysHit", "true").trim());
             guaranteedEffects = Boolean.parseBoolean(p.getProperty("guaranteedEffects", "true").trim());
             doubleItemEffects = Boolean.parseBoolean(p.getProperty("doubleItemEffects", "true").trim());
+            infiniteGems = Boolean.parseBoolean(p.getProperty("infiniteGems", "true").trim());
             heldItemPowerMultiplier = Math.max(1.0, Math.min(10.0, Double.parseDouble(p.getProperty("heldItemPowerMultiplier", "3.0").trim())));
             pastureDropsPerHour = Math.max(0, Math.min(3600, Integer.parseInt(p.getProperty("pastureDropsPerHour", "360").trim())));
         } catch (Exception e) {
@@ -130,7 +133,9 @@ public final class Config {
         s.append("# Held item power. 1 = normal, 2 = double item bonus, 3 = triple item bonus. Healing and damage boosts scale; damage-reduction items get stronger too. Range 1-10.\n");
         s.append("heldItemPowerMultiplier=").append(heldItemPowerMultiplier).append("\n");
         s.append("# Master switch for held-item boosts and guaranteed Quick Claw / Focus Band activations.\n");
-        s.append("doubleItemEffects=").append(doubleItemEffects).append("\n\n");
+        s.append("doubleItemEffects=").append(doubleItemEffects).append("\n");
+        s.append("# true = your Pokemon keep type Gems after activating their matching move in battle.\n");
+        s.append("infiniteGems=").append(infiniteGems).append("\n\n");
 
         s.append("# ---------- Capture / drops ----------\n");
         s.append("# Drops: every Pokemon drops its WHOLE drop table (100% chance for every item).\n");
@@ -163,6 +168,7 @@ public final class Config {
             case "alwaysHit" -> alwaysHit = v;
             case "guaranteedEffects" -> guaranteedEffects = v;
             case "doubleItemEffects" -> doubleItemEffects = v;
+            case "infiniteGems" -> infiniteGems = v;
             case "expShare" -> expShare = v;
             case "keepPokemonHappy" -> keepPokemonHappy = v;
             case "alwaysCriticalCapture" -> alwaysCriticalCapture = v;
@@ -174,7 +180,7 @@ public final class Config {
         return true;
     }
 
-    public static final String[] TOGGLES = {"luckyBattles", "alwaysCrit", "maxMultiHit", "alwaysHit", "guaranteedEffects", "doubleItemEffects", "expShare", "guaranteedPokemonDrops", "keepPokemonHappy", "alwaysCriticalCapture"};
+    public static final String[] TOGGLES = {"luckyBattles", "alwaysCrit", "maxMultiHit", "alwaysHit", "guaranteedEffects", "doubleItemEffects", "infiniteGems", "expShare", "guaranteedPokemonDrops", "keepPokemonHappy", "alwaysCriticalCapture"};
 
     public static boolean get(String name) {
         return switch (name) {
@@ -184,6 +190,7 @@ public final class Config {
             case "alwaysHit" -> alwaysHit;
             case "guaranteedEffects" -> guaranteedEffects;
             case "doubleItemEffects" -> doubleItemEffects;
+            case "infiniteGems" -> infiniteGems;
             case "expShare" -> expShare;
             case "keepPokemonHappy" -> keepPokemonHappy;
             case "alwaysCriticalCapture" -> alwaysCriticalCapture;
