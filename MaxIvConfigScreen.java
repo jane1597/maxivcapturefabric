@@ -59,6 +59,9 @@ public final class MaxIvConfigScreen extends Screen {
         addNumberButton(rightX, rowY + (row + 3) * 25, columnWidth, "Money gain (restart)",
                 new double[]{1, 1.5, 2, 3, 5, 10, 20}, () -> Config.moneyGainMultiplier,
                 value -> Config.moneyGainMultiplier = value, false);
+        addNumberButton(rightX, rowY + (row + 4) * 25, columnWidth, "Held item power",
+                new double[]{1, 2, 3, 5, 10}, () -> Config.heldItemPowerMultiplier,
+                value -> Config.heldItemPowerMultiplier = value, false);
 
         addRenderableWidget(Button.builder(Component.literal("Done"), button -> {
             Config.save();
@@ -84,6 +87,8 @@ public final class MaxIvConfigScreen extends Screen {
             b.setMessage(numberLabel(label, getter.get()));
             if (isBall) {
                 try { BallBuff.apply(); } catch (Throwable ignored) {}
+            } else if (label.equals("Held item power")) {
+                try { LuckBattle.push(); } catch (Throwable ignored) {}
             }
         }).bounds(x, y, width, 20).build();
         addRenderableWidget(button);
