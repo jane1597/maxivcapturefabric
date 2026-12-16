@@ -24,6 +24,8 @@ public final class Config {
     public static volatile double moneyGainMultiplier = 2.0;
     /** Keeps friendship and fullness maxed for all Pokémon in the player's party and PC. */
     public static volatile boolean keepPokemonHappy = true;
+    /** Keeps every Pokemon in the player party and PC at 31 IVs in all six stats. */
+    public static volatile boolean maxIVsOwnedPokemon = true;
     /** Every eligible Poké Ball throw triggers the one-shake critical capture check. */
     public static volatile boolean alwaysCriticalCapture = true;
     public static volatile int cropGrowthMultiplier = 1;
@@ -69,6 +71,7 @@ public final class Config {
             expGainMultiplier = Math.max(1.0, Math.min(20.0, Double.parseDouble(p.getProperty("expGainMultiplier", "2.0").trim())));
             moneyGainMultiplier = Math.max(1.0, Math.min(20.0, Double.parseDouble(p.getProperty("moneyGainMultiplier", "2.0").trim())));
             keepPokemonHappy = Boolean.parseBoolean(p.getProperty("keepPokemonHappy", "true").trim());
+            maxIVsOwnedPokemon = Boolean.parseBoolean(p.getProperty("maxIVsOwnedPokemon", "true").trim());
             alwaysCriticalCapture = Boolean.parseBoolean(p.getProperty("alwaysCriticalCapture", "true").trim());
             cropGrowthMultiplier = Math.max(1, Math.min(100, Integer.parseInt(p.getProperty("cropGrowthMultiplier", "1").trim())));
             guaranteedPokemonDrops = Boolean.parseBoolean(p.getProperty("guaranteedPokemonDrops", "true").trim());
@@ -110,6 +113,8 @@ public final class Config {
         s.append("# ---------- Pokemon wellbeing ----------\n");
         s.append("# true = all of your Pokemon in your party and PC stay at maximum friendship and fullness (hunger).\n");
         s.append("keepPokemonHappy=").append(keepPokemonHappy).append("\n");
+        s.append("# true = all Pokemon in your party and PC are kept at 31 IVs in all six stats. Wild and AI-trainer Pokemon are not changed.\n");
+        s.append("maxIVsOwnedPokemon=").append(maxIVsOwnedPokemon).append("\n");
         s.append("# true = every eligible Poké Ball throw uses a critical capture (one-shake) check; this does not guarantee a catch.\n");
         s.append("alwaysCriticalCapture=").append(alwaysCriticalCapture).append("\n\n");
 
@@ -171,6 +176,7 @@ public final class Config {
             case "infiniteGems" -> infiniteGems = v;
             case "expShare" -> expShare = v;
             case "keepPokemonHappy" -> keepPokemonHappy = v;
+            case "maxIVsOwnedPokemon" -> maxIVsOwnedPokemon = v;
             case "alwaysCriticalCapture" -> alwaysCriticalCapture = v;
             case "guaranteedPokemonDrops" -> guaranteedPokemonDrops = v;
             default -> { return false; }
@@ -180,7 +186,7 @@ public final class Config {
         return true;
     }
 
-    public static final String[] TOGGLES = {"luckyBattles", "alwaysCrit", "maxMultiHit", "alwaysHit", "guaranteedEffects", "doubleItemEffects", "infiniteGems", "expShare", "guaranteedPokemonDrops", "keepPokemonHappy", "alwaysCriticalCapture"};
+    public static final String[] TOGGLES = {"luckyBattles", "alwaysCrit", "maxMultiHit", "alwaysHit", "guaranteedEffects", "doubleItemEffects", "infiniteGems", "expShare", "guaranteedPokemonDrops", "keepPokemonHappy", "maxIVsOwnedPokemon", "alwaysCriticalCapture"};
 
     public static boolean get(String name) {
         return switch (name) {
@@ -193,6 +199,7 @@ public final class Config {
             case "infiniteGems" -> infiniteGems;
             case "expShare" -> expShare;
             case "keepPokemonHappy" -> keepPokemonHappy;
+            case "maxIVsOwnedPokemon" -> maxIVsOwnedPokemon;
             case "alwaysCriticalCapture" -> alwaysCriticalCapture;
             case "guaranteedPokemonDrops" -> guaranteedPokemonDrops;
             default -> false;

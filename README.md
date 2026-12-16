@@ -4,6 +4,13 @@ Every Pokemon you catch with a Poke Ball gets 31 IVs in all six stats.
 Wild Pokemon you did not catch, trades and starters are not changed.
 Put the jar in `mods`. Needs Cobblemon and Fabric API (Cobbleverse has both).
 
+## v1.1.36
+- Adds a Max IVs for owned Pokémon setting, enabled by default. Every Pokémon in your player party and PC is kept at 31 IVs in all six stats, including Pokémon you already owned, later catch, receive or trade for.
+- The owned-Pokémon IV sweep reads each player's Cobblemon party and PC stores only. Wild Pokémon and AI/NPC trainer teams are not modified by this feature.
+- Keeps the existing perfect-IV-on-capture behavior.
+- Makes all seven colors of fully grown Apricorns always drop their matching Apricorn Sprout (the seed item), instead of the normal chance-based seed drop.
+- Adds the owned-Pokémon IV toggle to Mod Menu and /maxiv set.
+
 ## v1.1.35
 - Adds an Infinite Gems setting, enabled by default, that lets player-owned Pokémon activate type Gems without consuming or removing the held Gem.
 - Covers all Cobblemon type Gems (Normal, Fire, Water, Grass, Electric, Ice, Fighting, Poison, Ground, Flying, Psychic, Bug, Rock, Ghost, Dragon, Dark, Steel and Fairy).
